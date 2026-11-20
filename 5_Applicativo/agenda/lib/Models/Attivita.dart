@@ -9,13 +9,17 @@ class Attivita {
 
   static List<Attivita> get lista => _lista;
 
+  static final Map<int, Attivita> _attivitaPerId = {};
+
+  static Map<int, Attivita> get attivitaPerId => _attivitaPerId;
+
   // Dati di esempio, da chiamare una volta (es. in main)
   static void caricaDati() {
     _lista.clear();
 
     Attivita(
       titolo: 'Scuola',
-      data: DateTime(2025, 9, 9, 8, 0),
+      data: DateTime(2026, 11, 20, 8, 0),
       descrizione: 'Lezioni scolastiche',
       luogo: 'SAM Trevano',
       durata: 480,
@@ -24,7 +28,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Dentista',
-      data: DateTime(2025, 9, 9, 14, 0),
+      data: DateTime(2026, 11, 20, 14, 0),
       descrizione: 'Controllo dentale',
       luogo: 'Studio Rossi',
       durata: 60,
@@ -33,7 +37,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Palestra',
-      data: DateTime(2025, 9, 9, 17, 30),
+      data: DateTime(2026, 11, 20, 17, 30),
       descrizione: 'Allenamento',
       luogo: 'Palestra comunale',
       durata: 60,
@@ -42,7 +46,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Spesa',
-      data: DateTime(2025, 9, 9, 18, 30),
+      data: DateTime(2026, 11, 20, 18, 30),
       descrizione: 'Fare la spesa settimanale',
       luogo: 'Coop',
       durata: 45,
@@ -51,7 +55,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Riunione',
-      data: DateTime(2025, 9, 9, 10, 0),
+      data: DateTime(2026, 11, 20, 10, 0),
       descrizione: 'Riunione di progetto',
       luogo: 'Scuola',
       durata: 30,
@@ -60,7 +64,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Scuola',
-      data: DateTime(2025, 9, 10, 8, 0),
+      data: DateTime(2026, 11, 21, 8, 0),
       descrizione: 'Lezioni scolastiche',
       luogo: 'SAM Trevano',
       durata: 480,
@@ -69,7 +73,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Lezione di piano',
-      data: DateTime(2025, 9, 10, 16, 0),
+      data: DateTime(2026, 11, 23, 16, 0),
       descrizione: 'Lezione individuale',
       luogo: 'Scuola di musica',
       durata: 60,
@@ -78,7 +82,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Cena',
-      data: DateTime(2025, 9, 10, 19, 30),
+      data: DateTime(2026, 11, 25, 19, 30),
       descrizione: 'Cena con amici',
       luogo: 'Casa',
       durata: 90,
@@ -87,7 +91,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Compleanno',
-      data: DateTime(2025, 9, 12, 20, 0),
+      data: DateTime(2026, 11, 28, 20, 0),
       descrizione: 'Festa di compleanno',
       luogo: 'Casa di Marco',
       durata: 180,
@@ -96,7 +100,7 @@ class Attivita {
 
     Attivita(
       titolo: 'Visita medica',
-      data: DateTime(2025, 10, 1, 9, 30),
+      data: DateTime(2026, 11, 30, 9, 30),
       descrizione: 'Controllo medico',
       luogo: 'Ospedale',
       durata: 45,
@@ -133,6 +137,7 @@ class Attivita {
        _durata = durata,
        _colore = colore {
     _lista.add(this);
+    _attivitaPerId[id] = this;
   }
 
   // Costruttore alternativo: la data arriva come stringa
@@ -194,6 +199,24 @@ class Attivita {
     }
 
     return false;
+  }
+
+  static void sort() {
+    Attivita.lista.sort((a, b) => a.data.compareTo(b.data));
+  }
+
+  static List<Attivita> attivitaInGiorno(DateTime date) {
+    List<Attivita> attivita = [];
+
+    for (int i = 0; i < lista.length; i++) {
+      if (lista[i].data.year == date.year &&
+          lista[i].data.month == date.month &&
+          lista[i].data.day == date.day) {
+        attivita.add(lista[i]);
+      }
+    }
+
+    return attivita;
   }
 
   String get oraInizio => DateFormat('HH:mm').format(_data);

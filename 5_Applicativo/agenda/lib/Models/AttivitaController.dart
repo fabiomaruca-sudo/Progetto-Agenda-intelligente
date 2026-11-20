@@ -19,7 +19,7 @@ class AttivitaController {
     }
 
     return null;
-  }
+  } 
 
   static String? controllaLuogo(String luogo) {
     if (luogo.length > 100) {

@@ -103,6 +103,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
         .parseStrict(dataController.text);
     attivita.durata = int.tryParse(durataController.text) ?? 0;
 
+    Attivita.sort();
     // Torna alla pagina precedente
     Navigator.pop(context, true);
   }
