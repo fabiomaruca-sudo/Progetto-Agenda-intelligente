@@ -129,6 +129,7 @@ class Attivita {
     String luogo = '',
     int durata = 0,
     String colore = '#000000',
+    bool salva = true,
   }) : _id = _generaId(),
        _titolo = titolo,
        _data = data,
@@ -136,8 +137,10 @@ class Attivita {
        _luogo = luogo,
        _durata = durata,
        _colore = colore {
-    _lista.add(this);
-    _attivitaPerId[id] = this;
+    if (salva) {
+      _lista.add(this);
+      _attivitaPerId[id] = this;
+    }
   }
 
   // Costruttore alternativo: la data arriva come stringa

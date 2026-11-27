@@ -1,0 +1,18 @@
+{
+  "impostazioni": "Settings",
+  "tema": "Theme",
+  "chiaro": "Light",
+  "scuro": "Dark",
+  "defaultValue": "Default",
+  "lingua": "Language",
+  "accessibilita": "Accessibility",
+  "daltonia": "Color blindness",
+  "nessuna": "None",
+  "protanopia": "Protanopia",
+  "deuteranopia": "Deuteranopia",
+  "tritanopia": "Tritanopia",
+  "contrasto": "Contrast",
+  "basso": "Low",
+  "alto": "High",
+  "salvaImpostazioni": "Save settings"
+}

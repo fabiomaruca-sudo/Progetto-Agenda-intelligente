@@ -1,17 +1,21 @@
+import 'package:flutter/material.dart';
+//Pagine
 import 'package:agenda/Screens/ModificaAttivitaPage.dart';
 import 'package:agenda/Screens/AggiungiAttivitaPage.dart';
 import 'package:agenda/Screens/CalendarioPage.dart';
-import 'package:flutter/material.dart';
+//Widgets riutilizzabili
 import 'package:agenda/Widgets/NavBar.dart';
+//Modelli
 import 'package:agenda/Models/DataGiorno.dart';
 import 'package:agenda/Models/Attivita.dart';
+//Temi
+import 'package:agenda/Themes/Theme.dart';
+import 'package:agenda/Themes/AttivitaGiornoTheme.dart';
+import 'package:agenda/Themes/NavBarTheme.dart';
 
 void main() {
-  // Carica gli esempi
   Attivita.caricaDati();
   Attivita.sort();
-
-  print('Attività caricate: ${Attivita.lista.length}');
 
   runApp(
     MaterialApp(
@@ -26,20 +30,21 @@ class AttivitaGiornoPage extends StatefulWidget {
 
   const AttivitaGiornoPage({super.key, required this.date});
 
-  static const Color bg = Color(0xFFF7F7F7);
-  static const Color textDark = Color(0xFF1C1C28);
-  static const Color textGrey = Color(0xFF9E9E9E);
-  static const Color greyBox = Color(0xFFEFEFEF);
-
   @override
   State<AttivitaGiornoPage> createState() => _AttivitaGiornoPageState();
 }
 
 class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
+  late List<Attivita> attivitaGiorno = Attivita.attivitaInGiorno(
+    widget.date.data,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final colori = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: AttivitaGiornoPage.bg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -51,23 +56,22 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
                   children: [
                     _buildHeader(context, widget.date),
                     const SizedBox(height: 16),
-                    _buildDateCard(widget.date),
+                    _buildDateCard(widget.date, attivitaGiorno.length),
                     const SizedBox(height: 24),
 
-                    const Text(
+                    Text(
                       'Attività',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
-                        color: AttivitaGiornoPage.textDark,
+                        color: colori.onSurface,
                       ),
                     ),
 
                     const SizedBox(height: 12),
 
-                    for (final attivita in Attivita.lista)
-                      if (attivita.confrontaGiorno(widget.date.data))
-                        ActivityCard(attivita: attivita),
+                    for (final attivita in attivitaGiorno)
+                      ActivityCard(attivita: attivita),
                   ],
                 ),
               ),
@@ -77,12 +81,14 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
           ],
         ),
       ),
-      bottomNavigationBar: const BottomBar(),
+      bottomNavigationBar: const BottomBar(selezionata: VoceNav.attivita),
     );
   }
 
   // Titolo + sottotitolo + pulsante calendario
   Widget _buildHeader(BuildContext context, DataGiorno date) {
+    final colori = Theme.of(context).colorScheme;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -91,21 +97,21 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "${Attivita.lista.length}",
-                style: const TextStyle(
+                "${date.nomeMese} ${date.data.year}",
+                style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
-                  color: AttivitaGiornoPage.textDark,
+                  color: colori.onSurface,
                 ),
               ),
 
               const SizedBox(height: 2),
 
-              const Text(
+              Text(
                 'Visualizza eventi · giorno',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AttivitaGiornoPage.textGrey,
+                  color: colori.onSurface.withValues(alpha: 0.55),
                 ),
               ),
             ],
@@ -115,8 +121,8 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
         Container(
           width: 32,
           height: 32,
-          decoration: const BoxDecoration(
-            color: Color(0xFFFCEFF5),
+          decoration: BoxDecoration(
+            color: colori.primary.withValues(alpha: 0.10),
             shape: BoxShape.circle,
           ),
           child: InkWell(
@@ -128,10 +134,10 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
                 ),
               );
             },
-            child: const Icon(
+            child: Icon(
               Icons.keyboard_arrow_down,
               size: 18,
-              color: Color(0xFFB0306A),
+              color: colori.primary,
             ),
           ),
         ),
@@ -140,14 +146,16 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
   }
 
   // Card con giorno, data e badge eventi
-  Widget _buildDateCard(DataGiorno date) {
+  Widget _buildDateCard(DataGiorno date, int numEventi) {
+    final colori = Theme.of(context).colorScheme;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colori.surface,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFEAEAEA)),
+        border: Border.all(color: colori.outlineVariant),
       ),
       child: Row(
         children: [
@@ -157,10 +165,10 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
               children: [
                 Text(
                   date.nomeGiorno,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10,
                     letterSpacing: 0.5,
-                    color: AttivitaGiornoPage.textGrey,
+                    color: colori.onSurface.withValues(alpha: 0.55),
                   ),
                 ),
 
@@ -168,10 +176,10 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
 
                 Text(
                   date.dataEstesa,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AttivitaGiornoPage.textDark,
+                    color: colori.onSurface,
                   ),
                 ),
               ],
@@ -181,15 +189,15 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: AttivitaGiornoPage.greyBox,
+              color: colori.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(4),
             ),
-            child: const Text(
-              'X eventi',
+            child: Text(
+              '$numEventi eventi',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AttivitaGiornoPage.textDark,
+                color: colori.onSurface,
               ),
             ),
           ),
@@ -200,6 +208,8 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
 
   // "vedi settimana" + pulsante +
   Widget _buildFooterActions(BuildContext context) {
+    final colori = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Row(
@@ -207,15 +217,12 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: AttivitaGiornoPage.greyBox,
+              color: colori.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(4),
             ),
-            child: const Text(
+            child: Text(
               'vedi settimana',
-              style: TextStyle(
-                fontSize: 13,
-                color: AttivitaGiornoPage.textDark,
-              ),
+              style: TextStyle(fontSize: 13, color: colori.onSurface),
             ),
           ),
 
@@ -234,20 +241,19 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
                       luogo: '',
                       durata: 0,
                       colore: '#2196F3',
+                      salva: false,
                     ),
                   ),
                 ),
               );
 
               if (risultato == true && mounted) {
-                setState(() {});
+                setState(() {
+                  attivitaGiorno = Attivita.attivitaInGiorno(widget.date.data);
+                });
               }
             },
-            icon: const Icon(
-              Icons.add,
-              size: 28,
-              color: AttivitaGiornoPage.textDark,
-            ),
+            icon: Icon(Icons.add, size: 28, color: colori.onSurface),
           ),
         ],
       ),
@@ -270,6 +276,8 @@ class _ActivityCardState extends State<ActivityCard> {
 
   @override
   Widget build(BuildContext context) {
+    final colori = Theme.of(context).colorScheme;
+
     return GestureDetector(
       onTap: () {
         setState(() {
@@ -301,9 +309,9 @@ class _ActivityCardState extends State<ActivityCard> {
               width: double.infinity,
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colori.surface,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFEAEAEA)),
+                border: Border.all(color: colori.outlineVariant),
               ),
 
               child: Column(
@@ -317,19 +325,19 @@ class _ActivityCardState extends State<ActivityCard> {
                         Expanded(
                           child: Text(
                             widget.attivita.titolo,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: AttivitaGiornoPage.textDark,
+                              color: colori.onSurface,
                             ),
                           ),
                         ),
 
                         Text(
                           "${widget.attivita.oraInizio} - ${widget.attivita.oraFine}",
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AttivitaGiornoPage.textGrey,
+                            color: colori.onSurface.withValues(alpha: 0.55),
                           ),
                         ),
 
@@ -353,7 +361,10 @@ class _ActivityCardState extends State<ActivityCard> {
                               if (widget.attivita.descrizione.isNotEmpty)
                                 Text(
                                   "Descrizione: ${widget.attivita.descrizione}",
-                                  style: const TextStyle(fontSize: 12),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colori.onSurface,
+                                  ),
                                 ),
 
                               const SizedBox(height: 6),
@@ -361,14 +372,20 @@ class _ActivityCardState extends State<ActivityCard> {
                               if (widget.attivita.luogo.isNotEmpty)
                                 Text(
                                   "Luogo: ${widget.attivita.luogo}",
-                                  style: const TextStyle(fontSize: 12),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: colori.onSurface,
+                                  ),
                                 ),
 
                               const SizedBox(height: 6),
 
                               Text(
                                 "Durata: ${widget.attivita.durata} minuti",
-                                style: const TextStyle(fontSize: 12),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colori.onSurface,
+                                ),
                               ),
 
                               const SizedBox(height: 12),
@@ -396,17 +413,17 @@ class _ActivityCardState extends State<ActivityCard> {
                                     vertical: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AttivitaGiornoPage.greyBox,
+                                    color: colori.surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(2),
                                   ),
                                   alignment: Alignment.center,
 
-                                  child: const Text(
+                                  child: Text(
                                     'Modifica',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: AttivitaGiornoPage.textDark,
+                                      color: colori.onSurface,
                                     ),
                                   ),
                                 ),

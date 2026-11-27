@@ -301,7 +301,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
               ),
             ),
 
-            const BottomBar(),
+            const BottomBar(selezionata: VoceNav.attivita),
           ],
         ),
       ),

@@ -103,6 +103,8 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
         .parseStrict(dataController.text);
     attivita.durata = int.tryParse(durataController.text) ?? 0;
 
+    Attivita.lista.add(attivita);
+    Attivita.attivitaPerId[attivita.id] = attivita;
     Attivita.sort();
     // Torna alla pagina precedente
     Navigator.pop(context, true);
@@ -301,7 +303,7 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
               ),
             ),
 
-            const BottomBar(),
+            const BottomBar(selezionata: VoceNav.attivita),
           ],
         ),
       ),

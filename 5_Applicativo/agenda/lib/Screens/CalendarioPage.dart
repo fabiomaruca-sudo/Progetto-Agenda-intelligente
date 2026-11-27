@@ -3,6 +3,7 @@ import 'package:agenda/Widgets/NavBar.dart';
 import 'package:agenda/Models/DataGiorno.dart';
 import 'package:agenda/Models/Attivita.dart';
 import 'package:agenda/Screens/AttivitaGiornoPage.dart';
+import 'package:agenda/Themes/CalendarioTheme.dart';
 
 class CalendarioPage extends StatefulWidget {
   final DataGiorno date;
@@ -66,28 +67,24 @@ class _CalendarioPageState extends State<CalendarioPage> {
 
   @override
   Widget build(BuildContext context) {
-    const Color sfondo = Color(0xFFF5F5F5);
+    final colori = Theme.of(context).colorScheme;
 
     final List<String> giorni = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 
     final List<DateTime> numGiorni = date.generaNumGiorni();
 
     return Scaffold(
-      backgroundColor: sfondo,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: CalendarioTema.paddingPagina,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Titolo
               Text(
                 "${date.nomeMese} ${date.data.year}",
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
+                style: CalendarioTema.titolo(colori),
               ),
 
               const SizedBox(height: 12),
@@ -96,7 +93,10 @@ class _CalendarioPageState extends State<CalendarioPage> {
               Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.chevron_left, color: Colors.black54),
+                    icon: Icon(
+                      Icons.chevron_left,
+                      color: CalendarioTema.iconaFreccia(colori),
+                    ),
                     onPressed: () {
                       cambiaMeseAnno(date.data.year, date.data.month - 1);
                     },
@@ -107,16 +107,14 @@ class _CalendarioPageState extends State<CalendarioPage> {
                   // Dropdown mese
                   Expanded(
                     child: Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: Colors.black12),
-                      ),
+                      height: CalendarioTema.altezzaSelettore,
+                      padding: CalendarioTema.paddingSelettore,
+                      decoration: CalendarioTema.selettore(colori),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: date.nomeMese,
                           isExpanded: true,
+                          dropdownColor: colori.surface,
                           items: date.mesi.map((mese) {
                             return DropdownMenuItem(
                               value: mese,
@@ -140,12 +138,9 @@ class _CalendarioPageState extends State<CalendarioPage> {
                   // Dropdown anno
                   Expanded(
                     child: Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: Colors.black12),
-                      ),
+                      height: CalendarioTema.altezzaSelettore,
+                      padding: CalendarioTema.paddingSelettore,
+                      decoration: CalendarioTema.selettore(colori),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           itemHeight: 50,
@@ -153,6 +148,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
                               MediaQuery.of(context).size.height * 0.4,
                           value: "${date.data.year}",
                           isExpanded: true,
+                          dropdownColor: colori.surface,
                           items: DataGiorno.generaAnni().map((anno) {
                             return DropdownMenuItem(
                               value: anno.toString(),
@@ -172,7 +168,10 @@ class _CalendarioPageState extends State<CalendarioPage> {
                   const SizedBox(width: 12),
 
                   IconButton(
-                    icon: const Icon(Icons.chevron_right, color: Colors.black54),
+                    icon: Icon(
+                      Icons.chevron_right,
+                      color: CalendarioTema.iconaFreccia(colori),
+                    ),
                     onPressed: () {
                       cambiaMeseAnno(date.data.year, date.data.month + 1);
                     },
@@ -189,10 +188,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
                     child: Center(
                       child: Text(
                         giorno,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: CalendarioTema.giornoSettimana(colori),
                       ),
                     ),
                   );
@@ -208,9 +204,9 @@ class _CalendarioPageState extends State<CalendarioPage> {
                 itemCount: numGiorni.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
-                  crossAxisSpacing: 4,
-                  mainAxisSpacing: 4,
-                  childAspectRatio: 0.75,
+                  crossAxisSpacing: CalendarioTema.spaziaturaCelle,
+                  mainAxisSpacing: CalendarioTema.spaziaturaCelle,
+                  mainAxisExtent: CalendarioTema.altezzaCella,
                 ),
                 itemBuilder: (context, index) {
                   final DateTime giornoData = numGiorni[index];
@@ -218,6 +214,10 @@ class _CalendarioPageState extends State<CalendarioPage> {
                   final bool selezione = isSelezionato(giornoData);
 
                   final String giorno = "${giornoData.day}";
+
+                  final bool delMeseCorrente =
+                      giornoData.month == date.data.month &&
+                      giornoData.year == date.data.year;
 
                   // Attività presenti in questo specifico giorno
                   final attivitaGiorno = Attivita.attivitaInGiorno(giornoData);
@@ -227,6 +227,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
                       cambiaSelezionato(giornoData);
                     },
                     onDoubleTap: () {
+                      cambiaSelezionato(giornoData);
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -236,13 +237,10 @@ class _CalendarioPageState extends State<CalendarioPage> {
                       );
                     },
                     child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(
-                          color: selezione ? Colors.black54 : Colors.black12,
-                          width: selezione ? 1.2 : 0.7,
-                        ),
+                      padding: CalendarioTema.paddingCella,
+                      decoration: CalendarioTema.cella(
+                        colori,
+                        selezionata: selezione,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,14 +248,9 @@ class _CalendarioPageState extends State<CalendarioPage> {
                           // Numero del giorno
                           Text(
                             giorno,
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color:
-                                  giornoData.month == date.data.month &&
-                                      giornoData.year == date.data.year
-                                  ? Colors.black87
-                                  : Colors.grey,
+                            style: CalendarioTema.numeroGiorno(
+                              colori,
+                              delMeseCorrente: delMeseCorrente,
                             ),
                           ),
 
@@ -266,12 +259,13 @@ class _CalendarioPageState extends State<CalendarioPage> {
                           // Indicatori delle attività
                           for (
                             int i = 0;
-                            i < attivitaGiorno.length && i < 3;
+                            i < attivitaGiorno.length &&
+                                i < CalendarioTema.maxIndicatori;
                             i++
                           ) ...[
                             Container(
-                              height: 4,
-                              width: 25,
+                              height: CalendarioTema.altezzaIndicatore,
+                              width: CalendarioTema.larghezzaIndicatore,
                               decoration: BoxDecoration(
                                 color: Color(
                                   int.parse(
@@ -281,17 +275,20 @@ class _CalendarioPageState extends State<CalendarioPage> {
                                     ),
                                   ),
                                 ),
-                                borderRadius: BorderRadius.circular(5),
+                                borderRadius: BorderRadius.circular(
+                                  CalendarioTema.raggioIndicatore,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 2),
                           ],
 
                           // Indica eventuali altre attività
-                          if (attivitaGiorno.length > 3)
+                          if (attivitaGiorno.length >
+                              CalendarioTema.maxIndicatori)
                             Text(
-                              "+${attivitaGiorno.length - 3}",
-                              style: const TextStyle(fontSize: 8),
+                              "+${attivitaGiorno.length - CalendarioTema.maxIndicatori}",
+                              style: CalendarioTema.altreAttivita(colori),
                             ),
                         ],
                       ),
@@ -303,7 +300,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
           ),
         ),
       ),
-      bottomNavigationBar: const BottomBar(),
+      bottomNavigationBar: const BottomBar(selezionata: VoceNav.attivita),
     );
   }
 }
