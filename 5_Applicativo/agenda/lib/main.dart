@@ -6,8 +6,13 @@ import 'package:agenda/Themes/Theme.dart';
 import 'package:agenda/Services/Tema.dart';
 import 'package:agenda/Services/Lingua.dart';
 import 'package:agenda/l10n/app_localizations.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await dotenv.load(fileName: ".env");
+
   Attivita.caricaDati();
   Attivita.sort();
 

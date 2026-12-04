@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+import 'dart:convert';
+
 import 'package:intl/intl.dart';
 import 'package:agenda/Models/Attivita.dart';
+import 'package:agenda/Models/Voce.dart';
 import 'package:agenda/Models/AttivitaController.dart';
 import 'package:agenda/Widgets/Errore.dart';
 import 'package:agenda/Widgets/BottoneSalva.dart';
 import 'package:agenda/Widgets/NavBar.dart';
+import 'package:agenda/Widgets/PuntiAnimati.dart';
+import 'package:agenda/Widgets/SelettoreColore.dart';
 import 'package:flutter/services.dart';
+import 'package:agenda/Services/Ai.dart';
 
 class ModificaAttivitaPage extends StatefulWidget {
   final Attivita attivita;
@@ -16,14 +24,18 @@ class ModificaAttivitaPage extends StatefulWidget {
   State<ModificaAttivitaPage> createState() => _ModificaAttivitaPageState();
 }
 
-class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
+class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
+    with SingleTickerProviderStateMixin {
   Attivita get attivita => widget.attivita;
+  String coloreSelezionato = '';
 
   late final TextEditingController titoloController;
   late final TextEditingController descrizioneController;
   late final TextEditingController luogoController;
   late final TextEditingController dataController;
   late final TextEditingController durataController;
+
+  late final AiService aiService;
 
   static const Color bg = Color(0xFFF7F7F7);
   static const Color textDark = Color(0xFF1C1C28);
@@ -39,9 +51,102 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
     'durata': [],
   };
 
+  late final AnimationController _puntiController;
+
+  String testoRiconosciuto = '';
+  String jsonAI = '';
+
+  bool _inviato = false;
+
+  Future<void> inputVocale() async {
+    if (!speech.isListening) {
+      setState(() => testoRiconosciuto = '');
+      _inviato = false;
+      await ascolta(
+        onStatus: (status) {
+          print('STATUS: $status | isListening: ${speech.isListening}');
+          if (!mounted) return;
+          setState(() {});
+          if (speech.isListening) {
+            _puntiController.repeat();
+          } else {
+            _puntiController.stop();
+            _puntiController.reset();
+          }
+
+          // invia una sola volta, a fine ascolto
+          if (status == 'done' && !_inviato && testoRiconosciuto.isNotEmpty) {
+            _inviato = true;
+            inviaAdApertus();
+          }
+        },
+        onTesto: (t) {
+          print('TESTO: $t');
+          setState(() => testoRiconosciuto = t);
+        },
+      );
+    } else {
+      await ferma(); // l'invio lo gestisce onStatus
+    }
+  }
+
+  void applicaRisposta(String? risposta) {
+    if (risposta == null || risposta.trim().isEmpty) {
+      print('Nessuna risposta ricevuta dall’AI');
+      return;
+    }
+
+    // il modello a volte aggiunge ```json ... ```
+    final pulito = risposta
+        .replaceAll('```json', '')
+        .replaceAll('```', '')
+        .trim();
+
+    try {
+      final m = jsonDecode(pulito) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        if (m['titolo'] != null) titoloController.text = m['titolo'].toString();
+        if (m['descrizione'] != null)
+          descrizioneController.text = m['descrizione'].toString();
+        if (m['luogo'] != null) luogoController.text = m['luogo'].toString();
+        if (m['data'] != null) dataController.text = m['data'].toString();
+        if (m['durata'] != null) durataController.text = m['durata'].toString();
+      });
+    } catch (e) {
+      print('JSON NON VALIDO: $e');
+    }
+  }
+
+  Future<void> inviaAdApertus() async {
+    print('INVIO ALLA AI: $testoRiconosciuto');
+
+    final risultato = await aiService.invia(testoRiconosciuto);
+
+    print('RISULTATO RICEVUTO: $risultato');
+
+    if (!mounted) return;
+
+    setState(() {
+      jsonAI = risultato ?? '';
+    });
+
+    applicaRisposta(jsonAI);
+  }
+
   @override
   void initState() {
     super.initState();
+
+    coloreSelezionato = attivita.colore;
+
+    print('GROQ_API_KEY: ${dotenv.env['GROQ_API_KEY'] ?? ''}');
+    aiService = AiService(dotenv.env['GROQ_API_KEY'] ?? '');
+
+    _puntiController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
 
     titoloController = TextEditingController(text: attivita.titolo);
     descrizioneController = TextEditingController(text: attivita.descrizione);
@@ -64,6 +169,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
     luogoController.dispose();
     dataController.dispose();
     durataController.dispose();
+    _puntiController.dispose();
     super.dispose();
   }
 
@@ -102,6 +208,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
     attivita.data = DateFormat('yyyy-MM-dd HH:mm')
         .parseStrict(dataController.text);
     attivita.durata = int.tryParse(durataController.text) ?? 0;
+    attivita.colore = coloreSelezionato;
 
     Attivita.sort();
     // Torna alla pagina precedente
@@ -206,34 +313,17 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
                           const SizedBox(height: 20),
 
                           _label('Colore attività'),
-
                           const SizedBox(height: 12),
 
-                          Row(
-                            children: [
-                              _color(attivita.colore, selected: true),
-                              _color('#6C63C7'),
-                              _color('#4C9A85'),
-                              _color('#E2A64A'),
-                              _color('#5C83B7'),
-                              _color('#555555'),
-                              _color('#D96B65'),
-
-                              Container(
-                                width: 27,
-                                height: 27,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEFEFEF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.add,
-                                  size: 18,
-                                  color: Color(0xFF1C1C28),
-                                ),
-                              ),
-                            ],
+                          SelettoreColore(
+                            coloreSelezionato: coloreSelezionato,
+                            onChanged: (colore) {
+                              setState(() {
+                                coloreSelezionato = colore;
+                              });
+                            },
                           ),
+
                           const SizedBox(height: 12),
 
                           BottoneSalva(onPressed: salvaModifiche),
@@ -244,56 +334,87 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
                     const SizedBox(height: 16),
 
                     // WHISPER
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFEAEAEA)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF0EAF8),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(
-                              Icons.mic_none,
-                              color: purple,
-                              size: 25,
-                            ),
+                    GestureDetector(
+                      onTap: inputVocale,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: speech.isListening ? purple : Colors.white,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: speech.isListening
+                                ? purple
+                                : const Color(0xFFEAEAEA),
                           ),
-
-                          const SizedBox(width: 12),
-
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Parla per modificare',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: textDark,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  'Descrivi le modifiche a voce',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: textGrey,
-                                  ),
-                                ),
-                              ],
+                        ),
+                        child: Row(
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: speech.isListening
+                                    ? Colors.white.withValues(alpha: 0.2)
+                                    : const Color(0xFFF0EAF8),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Icon(
+                                speech.isListening ? Icons.mic : Icons.mic_none,
+                                color: speech.isListening
+                                    ? Colors.white
+                                    : purple,
+                                size: 25,
+                              ),
                             ),
-                          ),
-                        ],
+
+                            const SizedBox(width: 12),
+
+                            Expanded(
+                              child: speech.isListening
+                                  ? Row(
+                                      children: [
+                                        const Text(
+                                          'Sto ascoltando',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        PuntiAnimati(
+                                          animazione: _puntiController,
+                                        ),
+                                      ],
+                                    )
+                                  : const Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Parla per modificare',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: textDark,
+                                          ),
+                                        ),
+                                        SizedBox(height: 4),
+                                        Text(
+                                          'Descrivi le modifiche a voce',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: textGrey,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -373,22 +494,6 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage> {
         ),
 
         style: const TextStyle(fontSize: 12, color: textDark),
-      ),
-    );
-  }
-
-  // COLORE
-  Widget _color(String hex, {bool selected = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 12),
-      child: Container(
-        width: 23,
-        height: 23,
-        decoration: BoxDecoration(
-          color: Color(int.parse(hex.replaceFirst('#', '0xFF'))),
-          shape: BoxShape.circle,
-          border: selected ? Border.all(color: textDark, width: 2) : null,
-        ),
       ),
     );
   }

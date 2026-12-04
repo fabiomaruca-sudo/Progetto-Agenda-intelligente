@@ -202,11 +202,11 @@ class _CalendarioPageState extends State<CalendarioPage> {
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: numGiorni.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
                   crossAxisSpacing: CalendarioTema.spaziaturaCelle,
                   mainAxisSpacing: CalendarioTema.spaziaturaCelle,
-                  mainAxisExtent: CalendarioTema.altezzaCella,
+                  mainAxisExtent: CalendarioTema.altezzaCella(context),
                 ),
                 itemBuilder: (context, index) {
                   final DateTime giornoData = numGiorni[index];

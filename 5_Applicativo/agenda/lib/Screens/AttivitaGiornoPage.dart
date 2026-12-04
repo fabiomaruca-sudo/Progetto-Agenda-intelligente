@@ -35,53 +35,95 @@ class AttivitaGiornoPage extends StatefulWidget {
 }
 
 class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
+  double spostamentoSwipe = 0;
+  late DateTime dataSelezionata;
   late List<Attivita> attivitaGiorno = Attivita.attivitaInGiorno(
     widget.date.data,
   );
 
   @override
+  void initState() {
+    super.initState();
+
+    dataSelezionata = widget.date.data;
+
+    attivitaGiorno = Attivita.attivitaInGiorno(dataSelezionata);
+  }
+
+  void cambiaGiorno(int giorni) {
+    setState(() {
+      dataSelezionata = dataSelezionata.add(Duration(days: giorni));
+
+      attivitaGiorno = Attivita.attivitaInGiorno(dataSelezionata);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colori = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeader(context, widget.date),
-                    const SizedBox(height: 16),
-                    _buildDateCard(widget.date, attivitaGiorno.length),
-                    const SizedBox(height: 24),
+    return GestureDetector(
+      onHorizontalDragUpdate: (details) {
+        spostamentoSwipe += details.delta.dx;
+      },
 
-                    Text(
-                      'Attività',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: colori.onSurface,
+      onHorizontalDragEnd: (details) {
+        if (spostamentoSwipe > 100) {
+          cambiaGiorno(-1);
+        } else if (spostamentoSwipe < -100) {
+          cambiaGiorno(1);
+        }
+
+        spostamentoSwipe = 0;
+      },
+
+      onHorizontalDragCancel: () {
+        spostamentoSwipe = 0;
+      },
+
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeader(context, DataGiorno(dataSelezionata)),
+                      const SizedBox(height: 16),
+                      _buildDateCard(
+                        DataGiorno(dataSelezionata),
+                        attivitaGiorno.length,
                       ),
-                    ),
+                      const SizedBox(height: 24),
 
-                    const SizedBox(height: 12),
+                      Text(
+                        'Attività',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: colori.onSurface,
+                        ),
+                      ),
 
-                    for (final attivita in attivitaGiorno)
-                      ActivityCard(attivita: attivita),
-                  ],
+                      const SizedBox(height: 12),
+
+                      for (final attivita in attivitaGiorno)
+                        ActivityCard(attivita: attivita),
+                    ],
+                  ),
                 ),
               ),
-            ),
 
-            _buildFooterActions(context),
-          ],
+              _buildFooterActions(context),
+            ],
+          ),
         ),
+        bottomNavigationBar: const BottomBar(selezionata: VoceNav.attivita),
       ),
-      bottomNavigationBar: const BottomBar(selezionata: VoceNav.attivita),
     );
   }
 
