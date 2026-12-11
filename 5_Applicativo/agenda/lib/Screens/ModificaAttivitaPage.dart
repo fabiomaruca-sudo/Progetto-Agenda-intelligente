@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-import 'dart:convert';
-
 import 'package:intl/intl.dart';
+
 import 'package:agenda/Models/Attivita.dart';
-import 'package:agenda/Models/Voce.dart';
 import 'package:agenda/Models/AttivitaController.dart';
 import 'package:agenda/Widgets/Errore.dart';
 import 'package:agenda/Widgets/BottoneSalva.dart';
 import 'package:agenda/Widgets/NavBar.dart';
-import 'package:agenda/Widgets/PuntiAnimati.dart';
+import 'package:agenda/Widgets/BottoneMicrofono.dart';
 import 'package:agenda/Widgets/SelettoreColore.dart';
 import 'package:flutter/services.dart';
-import 'package:agenda/Services/Ai.dart';
+import 'package:agenda/Services/AiManager.dart';
+import 'package:agenda/Services/InputVocale.dart';
 
 class ModificaAttivitaPage extends StatefulWidget {
   final Attivita attivita;
@@ -35,13 +34,20 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
   late final TextEditingController dataController;
   late final TextEditingController durataController;
 
-  late final AiService aiService;
+  late final AiManager aiService;
 
   static const Color bg = Color(0xFFF7F7F7);
   static const Color textDark = Color(0xFF1C1C28);
   static const Color textGrey = Color(0xFF9E9E9E);
-  static const Color greyBox = Color(0xFFEFEFEF);
-  static const Color purple = Color(0xFF66518D);
+
+  Future<void> eliminaAttivita() async {
+    // Elimina l'attività dal database e dalla lista
+    await attivita.elimina();
+
+    if (!mounted) return;
+
+    Navigator.pop(context, true);
+  }
 
   Map<String, List<String>> errori = {
     'titolo': [],
@@ -53,68 +59,51 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
   late final AnimationController _puntiController;
 
+  final InputVocale _inputVocale = InputVocale();
+
+  bool _ascoltoAttivo = false;
   String testoRiconosciuto = '';
-  String jsonAI = '';
 
   bool _inviato = false;
 
   Future<void> inputVocale() async {
-    if (!speech.isListening) {
-      setState(() => testoRiconosciuto = '');
-      _inviato = false;
-      await ascolta(
-        onStatus: (status) {
-          print('STATUS: $status | isListening: ${speech.isListening}');
-          if (!mounted) return;
-          setState(() {});
-          if (speech.isListening) {
-            _puntiController.repeat();
-          } else {
-            _puntiController.stop();
-            _puntiController.reset();
-          }
-
-          // invia una sola volta, a fine ascolto
-          if (status == 'done' && !_inviato && testoRiconosciuto.isNotEmpty) {
-            _inviato = true;
-            inviaAdApertus();
-          }
-        },
-        onTesto: (t) {
-          print('TESTO: $t');
-          setState(() => testoRiconosciuto = t);
-        },
-      );
-    } else {
-      await ferma(); // l'invio lo gestisce onStatus
-    }
-  }
-
-  void applicaRisposta(String? risposta) {
-    if (risposta == null || risposta.trim().isEmpty) {
-      print('Nessuna risposta ricevuta dall’AI');
+    if (_ascoltoAttivo) {
+      await _inputVocale.ferma();
       return;
     }
 
-    // il modello a volte aggiunge ```json ... ```
-    final pulito = risposta
-        .replaceAll('```json', '')
-        .replaceAll('```', '')
-        .trim();
+    setState(() {
+      testoRiconosciuto = '';
+      _inviato = false;
+      _ascoltoAttivo = true;
+    });
 
-    try {
-      final m = jsonDecode(pulito) as Map<String, dynamic>;
-      if (!mounted) return;
-      setState(() {
-        if (m['titolo'] != null) titoloController.text = m['titolo'].toString();
-        if (m['descrizione'] != null)
-          descrizioneController.text = m['descrizione'].toString();
-        if (m['luogo'] != null) luogoController.text = m['luogo'].toString();
-        if (m['data'] != null) dataController.text = m['data'].toString();
-        if (m['durata'] != null) durataController.text = m['durata'].toString();
-      });
-    } catch (e) {
-      print('JSON NON VALIDO: $e');
+    _puntiController.repeat();
+
+    final testo = await _inputVocale.ascolta(
+      onStato: (ascolto) {
+        if (!mounted) return;
+
+        setState(() {
+          _ascoltoAttivo = ascolto;
+        });
+
+        if (!ascolto) {
+          _puntiController.stop();
+          _puntiController.reset();
+        }
+      },
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      testoRiconosciuto = testo ?? '';
+    });
+
+    if (testo != null && testo.isNotEmpty && !_inviato) {
+      _inviato = true;
+      inviaAdApertus();
     }
   }
 
@@ -123,15 +112,33 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
     final risultato = await aiService.invia(testoRiconosciuto);
 
-    print('RISULTATO RICEVUTO: $risultato');
-
     if (!mounted) return;
 
-    setState(() {
-      jsonAI = risultato ?? '';
-    });
+    final dati = aiService.elaboraRisposta(risultato);
 
-    applicaRisposta(jsonAI);
+    if (dati == null) return;
+
+    setState(() {
+      if (dati['titolo'] != null) {
+        titoloController.text = dati['titolo'].toString();
+      }
+
+      if (dati['descrizione'] != null) {
+        descrizioneController.text = dati['descrizione'].toString();
+      }
+
+      if (dati['luogo'] != null) {
+        luogoController.text = dati['luogo'].toString();
+      }
+
+      if (dati['data'] != null) {
+        dataController.text = dati['data'].toString();
+      }
+
+      if (dati['durata'] != null) {
+        durataController.text = dati['durata'].toString();
+      }
+    });
   }
 
   @override
@@ -140,8 +147,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
     coloreSelezionato = attivita.colore;
 
-    print('GROQ_API_KEY: ${dotenv.env['GROQ_API_KEY'] ?? ''}');
-    aiService = AiService(dotenv.env['GROQ_API_KEY'] ?? '');
+    aiService = AiManager(dotenv.env['GROQ_API_KEY'] ?? '');
 
     _puntiController = AnimationController(
       vsync: this,
@@ -173,7 +179,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
     super.dispose();
   }
 
-  void salvaModifiche() {
+  Future<void> salvaModifiche() async {
     // Svuota gli errori precedenti
     for (var lista in errori.values) {
       lista.clear();
@@ -210,8 +216,10 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
     attivita.durata = int.tryParse(durataController.text) ?? 0;
     attivita.colore = coloreSelezionato;
 
-    Attivita.sort();
-    // Torna alla pagina precedente
+    await attivita.salva();
+
+    if (!mounted) return;
+
     Navigator.pop(context, true);
   }
 
@@ -326,97 +334,41 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
                           const SizedBox(height: 12),
 
-                          BottoneSalva(onPressed: salvaModifiche),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: BottoneSalva(onPressed: salvaModifiche),
+                              ),
+                              const SizedBox(width: 10),
+                              SizedBox(
+                                height: 45,
+                                width: 65,
+                                child: ElevatedButton(
+                                  onPressed: eliminaAttivita,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                  child: const Icon(
+                                    Icons.delete_outline,
+                                    size: 22,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
 
+                    // MICROFONO
                     const SizedBox(height: 16),
 
-                    // WHISPER
-                    GestureDetector(
-                      onTap: inputVocale,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: speech.isListening ? purple : Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: speech.isListening
-                                ? purple
-                                : const Color(0xFFEAEAEA),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: speech.isListening
-                                    ? Colors.white.withValues(alpha: 0.2)
-                                    : const Color(0xFFF0EAF8),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(
-                                speech.isListening ? Icons.mic : Icons.mic_none,
-                                color: speech.isListening
-                                    ? Colors.white
-                                    : purple,
-                                size: 25,
-                              ),
-                            ),
-
-                            const SizedBox(width: 12),
-
-                            Expanded(
-                              child: speech.isListening
-                                  ? Row(
-                                      children: [
-                                        const Text(
-                                          'Sto ascoltando',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        PuntiAnimati(
-                                          animazione: _puntiController,
-                                        ),
-                                      ],
-                                    )
-                                  : const Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Parla per modificare',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: textDark,
-                                          ),
-                                        ),
-                                        SizedBox(height: 4),
-                                        Text(
-                                          'Descrivi le modifiche a voce',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: textGrey,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    Microfono(onTap: inputVocale, animazione: _puntiController),
                   ],
                 ),
               ),

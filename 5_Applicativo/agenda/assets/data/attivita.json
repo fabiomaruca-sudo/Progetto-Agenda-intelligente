@@ -1,0 +1,93 @@
+
+[
+  {
+    "id": "1",
+    "titolo": "Scuola",
+    "data": "2026-11-20T08:00:00",
+    "descrizione": "Lezioni scolastiche",
+    "luogo": "SAM Trevano",
+    "durata": 480,
+    "colore": "#2196F3"
+  },
+  {
+    "id": "2",
+    "titolo": "Dentista",
+    "data": "2026-11-20T14:00:00",
+    "descrizione": "Controllo dentale",
+    "luogo": "Studio Rossi",
+    "durata": 60,
+    "colore": "#4CAF50"
+  },
+  {
+    "id": "3",
+    "titolo": "Palestra",
+    "data": "2026-11-20T17:30:00",
+    "descrizione": "Allenamento",
+    "luogo": "Palestra comunale",
+    "durata": 60,
+    "colore": "#FF9800"
+  },
+  {
+    "id": "4",
+    "titolo": "Spesa",
+    "data": "2026-11-20T18:30:00",
+    "descrizione": "Fare la spesa settimanale",
+    "luogo": "Coop",
+    "durata": 45,
+    "colore": "#9C27B0"
+  },
+  {
+    "id": "5",
+    "titolo": "Riunione",
+    "data": "2026-11-20T10:00:00",
+    "descrizione": "Riunione di progetto",
+    "luogo": "Scuola",
+    "durata": 30,
+    "colore": "#F44336"
+  },
+  {
+    "id": "6",
+    "titolo": "Scuola",
+    "data": "2026-11-21T08:00:00",
+    "descrizione": "Lezioni scolastiche",
+    "luogo": "SAM Trevano",
+    "durata": 480,
+    "colore": "#2196F3"
+  },
+  {
+    "id": "7",
+    "titolo": "Lezione di piano",
+    "data": "2026-11-23T16:00:00",
+    "descrizione": "Lezione individuale",
+    "luogo": "Scuola di musica",
+    "durata": 60,
+    "colore": "#E91E63"
+  },
+  {
+    "id": "8",
+    "titolo": "Cena",
+    "data": "2026-11-25T19:30:00",
+    "descrizione": "Cena con amici",
+    "luogo": "Casa",
+    "durata": 90,
+    "colore": "#FF5722"
+  },
+  {
+    "id": "9",
+    "titolo": "Compleanno",
+    "data": "2026-11-28T20:00:00",
+    "descrizione": "Festa di compleanno",
+    "luogo": "Casa di Marco",
+    "durata": 180,
+    "colore": "#FFEB3B"
+  },
+  {
+    "id": "10",
+    "titolo": "Visita medica",
+    "data": "2026-11-30T09:30:00",
+    "descrizione": "Controllo medico",
+    "luogo": "Ospedale",
+    "durata": 45,
+    "colore": "#00BCD4"
+  }
+]

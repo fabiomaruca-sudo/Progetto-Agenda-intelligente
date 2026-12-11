@@ -8,10 +8,6 @@ import 'package:agenda/Widgets/NavBar.dart';
 //Modelli
 import 'package:agenda/Models/DataGiorno.dart';
 import 'package:agenda/Models/Attivita.dart';
-//Temi
-import 'package:agenda/Themes/Theme.dart';
-import 'package:agenda/Themes/AttivitaGiornoTheme.dart';
-import 'package:agenda/Themes/NavBarTheme.dart';
 
 void main() {
   Attivita.caricaDati();
@@ -112,7 +108,16 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
                       const SizedBox(height: 12),
 
                       for (final attivita in attivitaGiorno)
-                        ActivityCard(attivita: attivita),
+                        ActivityCard(
+                          attivita: attivita,
+                          onModifica: () {
+                            setState(() {
+                              attivitaGiorno = Attivita.attivitaInGiorno(
+                                dataSelezionata,
+                              );
+                            });
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -283,7 +288,6 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
                       luogo: '',
                       durata: 0,
                       colore: '#2196F3',
-                      salva: false,
                     ),
                   ),
                 ),
@@ -306,8 +310,13 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
 // Card della singola attività
 class ActivityCard extends StatefulWidget {
   final Attivita attivita;
+  final VoidCallback onModifica;
 
-  const ActivityCard({super.key, required this.attivita});
+  const ActivityCard({
+    super.key,
+    required this.attivita,
+    required this.onModifica,
+  });
 
   @override
   State<ActivityCard> createState() => _ActivityCardState();
@@ -326,27 +335,27 @@ class _ActivityCardState extends State<ActivityCard> {
           _espansa = !_espansa;
         });
       },
-
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
           // STRISCIA COLORATA
-          Container(
-            width: 5,
-            height: _espansa ? 180 : 60,
-            constraints: const BoxConstraints(minHeight: 60),
-            decoration: BoxDecoration(
-              color: Color(
-                int.parse(widget.attivita.colore.replaceFirst('#', '0xFF')),
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            child: Container(
+              width: 5,
+              decoration: BoxDecoration(
+                color: Color(
+                  int.parse(widget.attivita.colore.replaceFirst('#', '0xFF')),
+                ),
+                borderRadius: BorderRadius.circular(6),
               ),
-              borderRadius: BorderRadius.circular(6),
             ),
           ),
 
-          const SizedBox(width: 6),
-
           // CARD
-          Expanded(
+          Padding(
+            padding: const EdgeInsets.only(left: 11),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(8),
@@ -355,7 +364,6 @@ class _ActivityCardState extends State<ActivityCard> {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: colori.outlineVariant),
               ),
-
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -445,7 +453,7 @@ class _ActivityCardState extends State<ActivityCard> {
                                   );
 
                                   if (modificata == true && mounted) {
-                                    setState(() {});
+                                    widget.onModifica();
                                   }
                                 },
 

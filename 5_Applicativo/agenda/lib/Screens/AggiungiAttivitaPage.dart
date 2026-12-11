@@ -1,22 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
+
 import 'package:agenda/Models/Attivita.dart';
 import 'package:agenda/Models/AttivitaController.dart';
 import 'package:agenda/Widgets/Errore.dart';
 import 'package:agenda/Widgets/BottoneSalva.dart';
 import 'package:agenda/Widgets/NavBar.dart';
-import 'package:flutter/services.dart';
+import 'package:agenda/Widgets/BottoneMicrofono.dart';
+import 'package:agenda/Services/AiManager.dart';
+import 'package:agenda/Services/InputVocale.dart';
 
 class AggiungiAttivitaPage extends StatefulWidget {
   final Attivita attivita;
 
-  AggiungiAttivitaPage({super.key, required this.attivita});
+  const AggiungiAttivitaPage({super.key, required this.attivita});
 
   @override
   State<AggiungiAttivitaPage> createState() => _AggiungiAttivitaPageState();
 }
 
-class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
+class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
+    with SingleTickerProviderStateMixin {
   Attivita get attivita => widget.attivita;
 
   late final TextEditingController titoloController;
@@ -25,13 +31,23 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
   late final TextEditingController dataController;
   late final TextEditingController durataController;
 
+  late final AiManager aiService;
+  late final AnimationController _puntiController;
+
+  final InputVocale _inputVocale = InputVocale();
+
+  String coloreSelezionato = '';
+
+  bool _ascoltoAttivo = false;
+  bool _inviato = false;
+
+  String testoRiconosciuto = '';
+
   static const Color bg = Color(0xFFF7F7F7);
   static const Color textDark = Color(0xFF1C1C28);
   static const Color textGrey = Color(0xFF9E9E9E);
-  static const Color greyBox = Color(0xFFEFEFEF);
-  static const Color purple = Color(0xFF66518D);
 
-  Map<String, List<String>> errori = {
+  final Map<String, List<String>> errori = {
     'titolo': [],
     'descrizione': [],
     'luogo': [],
@@ -39,77 +55,187 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
     'durata': [],
   };
 
+  Future<void> eliminaAttivita() async {
+    await attivita.elimina();
+
+    if (!mounted) return;
+
+    Navigator.pop(context, true);
+  }
+
   @override
   void initState() {
     super.initState();
 
+    aiService = AiManager(dotenv.env['GROQ_API_KEY'] ?? '');
+
+    _puntiController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+
+    coloreSelezionato = attivita.colore;
+
     titoloController = TextEditingController(text: attivita.titolo);
     descrizioneController = TextEditingController(text: attivita.descrizione);
     luogoController = TextEditingController(text: attivita.luogo);
+
     dataController = TextEditingController(
-      text: "${DateFormat('yyyy-MM-dd HH:mm').format(attivita.data)}",
-    ); //ritorno il formato che voglio
+      text: DateFormat('yyyy-MM-dd HH:mm').format(attivita.data),
+    );
+
     durataController = TextEditingController(text: '${attivita.durata}');
 
-    //svuota tutti gli errori all'avvio della pagina
     for (var lista in errori.values) {
       lista.clear();
     }
   }
 
+  // INPUT VOCALE
+  Future<void> inputVocale() async {
+    if (_ascoltoAttivo) {
+      await _inputVocale.ferma();
+      return;
+    }
+
+    setState(() {
+      testoRiconosciuto = '';
+      _inviato = false;
+      _ascoltoAttivo = true;
+    });
+
+    _puntiController.repeat();
+
+    final testo = await _inputVocale.ascolta(
+      onStato: (ascolto) {
+        if (!mounted) return;
+
+        setState(() {
+          _ascoltoAttivo = ascolto;
+        });
+
+        if (!ascolto) {
+          _puntiController.stop();
+          _puntiController.reset();
+        }
+      },
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      testoRiconosciuto = testo ?? '';
+    });
+
+    if (testo != null && testo.trim().isNotEmpty && !_inviato) {
+      _inviato = true;
+      inviaAdApertus();
+    }
+  }
+
+  // INVIO ALL'AI
+  Future<void> inviaAdApertus() async {
+    if (testoRiconosciuto.trim().isEmpty) return;
+
+    print('INVIO ALLA AI: $testoRiconosciuto');
+
+    final risultato = await aiService.invia(testoRiconosciuto);
+
+    if (!mounted) return;
+
+    final dati = aiService.elaboraRisposta(risultato);
+
+    if (dati == null) return;
+
+    setState(() {
+      if (dati['titolo'] != null) {
+        titoloController.text = dati['titolo'].toString();
+      }
+
+      if (dati['descrizione'] != null) {
+        descrizioneController.text = dati['descrizione'].toString();
+      }
+
+      if (dati['luogo'] != null) {
+        luogoController.text = dati['luogo'].toString();
+      }
+
+      if (dati['data'] != null) {
+        dataController.text = dati['data'].toString();
+      }
+
+      if (dati['durata'] != null) {
+        durataController.text = dati['durata'].toString();
+      }
+    });
+  }
+
+  // DISPOSE
   @override
   void dispose() {
+    _inputVocale.ferma();
+
     titoloController.dispose();
     descrizioneController.dispose();
     luogoController.dispose();
     dataController.dispose();
     durataController.dispose();
+
+    _puntiController.dispose();
+
     super.dispose();
   }
 
-  void salvaModifiche() {
-    // Svuota gli errori precedenti
+  // SALVATAGGIO
+  Future<void> salvaModifiche() async {
     for (var lista in errori.values) {
       lista.clear();
     }
 
-    // Validazione
     String? titolo = AttivitaController.controllaTitolo(titoloController.text);
+
     String? descrizione = AttivitaController.controllaDescrizione(
       descrizioneController.text,
     );
+
     String? luogo = AttivitaController.controllaLuogo(luogoController.text);
+
     String? data = AttivitaController.controllaData(dataController.text);
+
     String? durata = AttivitaController.controllaDurata(durataController.text);
 
-    // Aggiunge gli errori alla Map
     if (titolo != null) errori['titolo']!.add(titolo);
     if (descrizione != null) errori['descrizione']!.add(descrizione);
     if (luogo != null) errori['luogo']!.add(luogo);
     if (data != null) errori['data']!.add(data);
     if (durata != null) errori['durata']!.add(durata);
 
-    // Se ci sono errori, aggiorna la grafica e interrompe
     if (errori.values.any((lista) => lista.isNotEmpty)) {
       setState(() {});
       return;
     }
 
-    // Crea l'attività
     attivita.titolo = titoloController.text.trim();
     attivita.descrizione = descrizioneController.text;
     attivita.luogo = luogoController.text;
+
     attivita.data = DateFormat('yyyy-MM-dd HH:mm')
         .parseStrict(dataController.text);
+
     attivita.durata = int.tryParse(durataController.text) ?? 0;
 
-    Attivita.lista.add(attivita);
-    Attivita.attivitaPerId[attivita.id] = attivita;
+    attivita.colore = coloreSelezionato;
+
+    await attivita.salva();
+
     Attivita.sort();
-    // Torna alla pagina precedente
+
+    if (!mounted) return;
+
     Navigator.pop(context, true);
   }
 
+  // BUILD
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -123,7 +249,6 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // HEADER
                     const Text(
                       'Aggiungi attività',
                       style: TextStyle(
@@ -132,9 +257,11 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
                         color: textDark,
                       ),
                     ),
+
                     const SizedBox(height: 4),
+
                     const Text(
-                      'Modifica le informazioni del tuo evento',
+                      'Inserisci le informazioni del tuo evento',
                       style: TextStyle(fontSize: 12, color: textGrey),
                     ),
 
@@ -156,11 +283,13 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
                             'Titolo',
                             '${titoloController.text.length}/50',
                           ),
+
                           _field(
                             titoloController,
-                            placeholder: "Titolo",
+                            placeholder: 'Titolo',
                             maxLength: 50,
                           ),
+
                           mostraErrori(errori['titolo']!),
 
                           const SizedBox(height: 18),
@@ -169,40 +298,49 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
                             'Descrizione',
                             '${descrizioneController.text.length}/150',
                           ),
+
                           _field(
                             descrizioneController,
-                            placeholder: "Descrizione",
+                            placeholder: 'Descrizione',
                             height: 85,
                             maxLength: 150,
                           ),
+
                           mostraErrori(errori['descrizione']!),
 
                           const SizedBox(height: 18),
 
                           _label('Luogo', '${luogoController.text.length}/100'),
+
                           _field(
                             luogoController,
-                            placeholder: "Luogo",
+                            placeholder: 'Luogo',
                             maxLength: 100,
                           ),
+
+                          mostraErrori(errori['luogo']!),
 
                           const SizedBox(height: 18),
 
                           _label('Data e ora di inizio'),
+
                           _field(
                             dataController,
                             placeholder:
                                 "Inizio dell'attività (almeno il giorno)",
                           ),
+
                           mostraErrori(errori['data']!),
 
                           const SizedBox(height: 18),
 
                           _label('Durata'),
+
                           _field(
                             durataController,
-                            placeholder: "Durata (opzionale)",
+                            placeholder: 'Durata (opzionale)',
                           ),
+
                           mostraErrori(errori['durata']!),
 
                           const SizedBox(height: 20),
@@ -213,91 +351,45 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
 
                           Row(
                             children: [
-                              _color(attivita.colore, selected: true),
+                              _color(attivita.colore),
                               _color('#6C63C7'),
                               _color('#4C9A85'),
                               _color('#E2A64A'),
                               _color('#5C83B7'),
                               _color('#555555'),
                               _color('#D96B65'),
-
-                              Container(
-                                width: 27,
-                                height: 27,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEFEFEF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.add,
-                                  size: 18,
-                                  color: Color(0xFF1C1C28),
-                                ),
-                              ),
                             ],
                           ),
+
                           const SizedBox(height: 12),
 
-                          BottoneSalva(onPressed: salvaModifiche),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: BottoneSalva(onPressed: salvaModifiche),
+                              ),
+
+                              const SizedBox(width: 10),
+
+                              if (Attivita.lista.any(
+                                (elemento) => elemento.id == attivita.id,
+                              ))
+                                IconButton(
+                                  onPressed: eliminaAttivita,
+                                  icon: const Icon(Icons.delete_outline),
+                                  color: Colors.red,
+                                  tooltip: 'Elimina attività',
+                                ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
 
                     const SizedBox(height: 16),
 
-                    // WHISPER
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFEAEAEA)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF0EAF8),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(
-                              Icons.mic_none,
-                              color: purple,
-                              size: 25,
-                            ),
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Parla per completare',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: textDark,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
-                                Text(
-                                  "Descrivi l'attività a voce",
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: textGrey,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    // MICROFONO
+                    Microfono(onTap: inputVocale, animazione: _puntiController),
                   ],
                 ),
               ),
@@ -326,6 +418,7 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
               ),
             ),
           ),
+
           if (limite != null)
             Text(limite, style: const TextStyle(fontSize: 10, color: textGrey)),
         ],
@@ -345,7 +438,6 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
       child: TextField(
         controller: controller,
 
-        // Limite massimo di caratteri
         inputFormatters: [
           if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
         ],
@@ -380,16 +472,25 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage> {
   }
 
   // COLORE
-  Widget _color(String hex, {bool selected = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 12),
-      child: Container(
-        width: 23,
-        height: 23,
-        decoration: BoxDecoration(
-          color: Color(int.parse(hex.replaceFirst('#', '0xFF'))),
-          shape: BoxShape.circle,
-          border: selected ? Border.all(color: textDark, width: 2) : null,
+  Widget _color(String hex) {
+    final bool selezionato = coloreSelezionato == hex;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          coloreSelezionato = hex;
+        });
+      },
+      child: Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: Container(
+          width: 27,
+          height: 27,
+          decoration: BoxDecoration(
+            color: Color(int.parse(hex.replaceFirst('#', '0xFF'))),
+            shape: BoxShape.circle,
+            border: selezionato ? Border.all(color: textDark, width: 2) : null,
+          ),
         ),
       ),
     );

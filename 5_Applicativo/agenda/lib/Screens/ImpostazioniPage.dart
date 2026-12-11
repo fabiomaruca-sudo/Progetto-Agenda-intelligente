@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:agenda/Widgets/NavBar.dart';
 import 'package:agenda/Services/Tema.dart';
 import 'package:agenda/Services/Lingua.dart';
+import 'package:agenda/Models/Impostazioni.dart';
 import 'package:agenda/l10n/app_localizations.dart';
 
 // Se linguaSelezionata è in un altro file, aggiungi qui il suo import
@@ -14,8 +15,30 @@ class ImpostazioniPage extends StatefulWidget {
 }
 
 class _ImpostazioniPageState extends State<ImpostazioniPage> {
-  String daltonia = 'Nessuna';
-  double contrasto = 50;
+  @override
+  void initState() {
+    super.initState();
+    caricaDati();
+  }
+
+  Future<void> caricaDati() async {
+    impostazioni = await Impostazioni.caricaImpostazioni();
+
+    temaSelezionato.value = impostazioni.tema;
+
+    linguaSelezionata.value = impostazioni.lingua == 'Default'
+        ? null
+        : Locale(impostazioni.lingua);
+
+    if (!mounted) return;
+
+    setState(() {
+      caricamento = false;
+    });
+  }
+
+  late Impostazioni impostazioni;
+  bool caricamento = true;
 
   // Legge il tema direttamente dalla variabile globale
   String get temaLabel {
@@ -51,6 +74,10 @@ class _ImpostazioniPageState extends State<ImpostazioniPage> {
     final testoSecondario =
         Theme.of(context).textTheme.bodySmall?.color ??
         colori.onSurface.withValues(alpha: 0.55);
+
+    if (caricamento) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -141,7 +168,7 @@ class _ImpostazioniPageState extends State<ImpostazioniPage> {
 
                 _buildDropdown(
                   context,
-                  valore: daltonia,
+                  valore: impostazioni.daltonia,
                   opzioni: [
                     AppLocalizations.of(context)!.nessuna,
                     AppLocalizations.of(context)!.protanopia,
@@ -150,7 +177,7 @@ class _ImpostazioniPageState extends State<ImpostazioniPage> {
                   ],
                   onChanged: (valore) {
                     setState(() {
-                      daltonia = valore!;
+                      impostazioni.daltonia = valore!;
                     });
                   },
                 ),
@@ -166,7 +193,7 @@ class _ImpostazioniPageState extends State<ImpostazioniPage> {
                       AppLocalizations.of(context)!.contrasto,
                     ),
                     Text(
-                      '${contrasto.round()}/100',
+                      '${impostazioni.contrasto.round()}/100',
                       style: TextStyle(fontSize: 10, color: testoSecondario),
                     ),
                   ],
@@ -196,12 +223,12 @@ class _ImpostazioniPageState extends State<ImpostazioniPage> {
                           ),
                         ),
                         child: Slider(
-                          value: contrasto,
+                          value: impostazioni.contrasto,
                           min: 0,
                           max: 100,
                           onChanged: (valore) {
                             setState(() {
-                              contrasto = valore;
+                              impostazioni.contrasto = valore;
                             });
                           },
                         ),
@@ -237,8 +264,8 @@ class _ImpostazioniPageState extends State<ImpostazioniPage> {
                   width: double.infinity,
                   height: 40,
                   child: ElevatedButton(
-                    onPressed: () {
-                      // Salvataggio da implementare
+                    onPressed: () async {
+                      await impostazioni.aggiornaImpostazioni();
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF39393D),
@@ -269,38 +296,41 @@ class _ImpostazioniPageState extends State<ImpostazioniPage> {
   void cambiaTema(String nuovoTema) {
     switch (nuovoTema) {
       case 'Chiaro':
-        temaSelezionato.value = ThemeMode.light;
+        impostazioni.tema = ThemeMode.light;
         break;
-
       case 'Scuro':
-        temaSelezionato.value = ThemeMode.dark;
+        impostazioni.tema = ThemeMode.dark;
         break;
-
-      case 'Default':
-        temaSelezionato.value = ThemeMode.system;
-        break;
+      default:
+        impostazioni.tema = ThemeMode.system;
     }
-    // La pagina si ridisegna perché MaterialApp ascolta temaSelezionato
+
+    temaSelezionato.value = impostazioni.tema;
     setState(() {});
   }
 
   void cambiaLingua(String nuova) {
     switch (nuova) {
       case 'Italiano':
-        linguaSelezionata.value = const Locale('it');
+        impostazioni.lingua = 'it';
         break;
       case 'English':
-        linguaSelezionata.value = const Locale('en');
+        impostazioni.lingua = 'en';
         break;
       case 'Deutsch':
-        linguaSelezionata.value = const Locale('de');
+        impostazioni.lingua = 'de';
         break;
       case 'Français':
-        linguaSelezionata.value = const Locale('fr');
+        impostazioni.lingua = 'fr';
         break;
       default:
-        linguaSelezionata.value = null; // lingua del dispositivo
+        impostazioni.lingua = 'Default';
     }
+
+    linguaSelezionata.value = impostazioni.lingua == 'Default'
+        ? null
+        : Locale(impostazioni.lingua);
+
     setState(() {});
   }
 }

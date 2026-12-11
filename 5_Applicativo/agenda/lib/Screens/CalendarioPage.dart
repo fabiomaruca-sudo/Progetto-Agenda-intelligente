@@ -179,7 +179,7 @@ class _CalendarioPageState extends State<CalendarioPage> {
                 ],
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 40),
 
               // Giorni della settimana
               Row(

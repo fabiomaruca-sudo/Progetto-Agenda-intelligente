@@ -2,6 +2,8 @@
 import 'package:intl/intl.dart';
 
 import 'package:agenda/Models/DataGiorno.dart';
+import 'package:agenda/Services/DBManager.dart';
+import 'package:agenda/Services/Notifiche.dart';
 
 class Attivita {
   // Lista di tutte le attività e contatore per gli id (appartengono alla classe)
@@ -14,98 +16,28 @@ class Attivita {
   static Map<int, Attivita> get attivitaPerId => _attivitaPerId;
 
   // Dati di esempio, da chiamare una volta (es. in main)
-  static void caricaDati() {
+  static Future<void> caricaDati() async {
     _lista.clear();
+    _attivitaPerId.clear();
 
-    Attivita(
-      titolo: 'Scuola',
-      data: DateTime(2026, 11, 20, 8, 0),
-      descrizione: 'Lezioni scolastiche',
-      luogo: 'SAM Trevano',
-      durata: 480,
-      colore: '#2196F3',
-    );
+    List<Map<String, dynamic>> dati = await DBManager.leggiAttivita();
 
-    Attivita(
-      titolo: 'Dentista',
-      data: DateTime(2026, 11, 20, 14, 0),
-      descrizione: 'Controllo dentale',
-      luogo: 'Studio Rossi',
-      durata: 60,
-      colore: '#4CAF50',
-    );
+    for (var elemento in dati) {
+      Attivita attivita = Attivita(
+        id: elemento['id'],
+        titolo: elemento['nome'],
+        descrizione: elemento['descrizione'] ?? '',
+        luogo: elemento['luogo'] ?? '',
+        data: DateTime.parse(elemento['dataInizio']),
+        durata: elemento['durata'],
+        colore: elemento['colore'] ?? '#000000',
+      );
 
-    Attivita(
-      titolo: 'Palestra',
-      data: DateTime(2026, 11, 20, 17, 30),
-      descrizione: 'Allenamento',
-      luogo: 'Palestra comunale',
-      durata: 60,
-      colore: '#FF9800',
-    );
+      _lista.add(attivita);
+      _attivitaPerId[attivita.id] = attivita;
+    }
 
-    Attivita(
-      titolo: 'Spesa',
-      data: DateTime(2026, 11, 20, 18, 30),
-      descrizione: 'Fare la spesa settimanale',
-      luogo: 'Coop',
-      durata: 45,
-      colore: '#9C27B0',
-    );
-
-    Attivita(
-      titolo: 'Riunione',
-      data: DateTime(2026, 11, 20, 10, 0),
-      descrizione: 'Riunione di progetto',
-      luogo: 'Scuola',
-      durata: 30,
-      colore: '#F44336',
-    );
-
-    Attivita(
-      titolo: 'Scuola',
-      data: DateTime(2026, 11, 21, 8, 0),
-      descrizione: 'Lezioni scolastiche',
-      luogo: 'SAM Trevano',
-      durata: 480,
-      colore: '#2196F3',
-    );
-
-    Attivita(
-      titolo: 'Lezione di piano',
-      data: DateTime(2026, 11, 23, 16, 0),
-      descrizione: 'Lezione individuale',
-      luogo: 'Scuola di musica',
-      durata: 60,
-      colore: '#E91E63',
-    );
-
-    Attivita(
-      titolo: 'Cena',
-      data: DateTime(2026, 11, 25, 19, 30),
-      descrizione: 'Cena con amici',
-      luogo: 'Casa',
-      durata: 90,
-      colore: '#FF5722',
-    );
-
-    Attivita(
-      titolo: 'Compleanno',
-      data: DateTime(2026, 11, 28, 20, 0),
-      descrizione: 'Festa di compleanno',
-      luogo: 'Casa di Marco',
-      durata: 180,
-      colore: '#FFEB3B',
-    );
-
-    Attivita(
-      titolo: 'Visita medica',
-      data: DateTime(2026, 11, 30, 9, 30),
-      descrizione: 'Controllo medico',
-      luogo: 'Ospedale',
-      durata: 45,
-      colore: '#00BCD4',
-    );
+    sort();
   }
 
   static int _ultimoId = 0;
@@ -113,7 +45,7 @@ class Attivita {
   static int _generaId() => ++_ultimoId;
 
   // Campi privati
-  final int _id;
+  int _id;
   String _titolo;
   String _descrizione;
   String _luogo;
@@ -123,23 +55,22 @@ class Attivita {
 
   // Costruttore
   Attivita({
+    int? id,
     required String titolo,
     required DateTime data,
     String descrizione = '',
     String luogo = '',
     int durata = 0,
     String colore = '#000000',
-    bool salva = true,
-  }) : _id = _generaId(),
+  }) : _id = id ?? _generaId(),
        _titolo = titolo,
        _data = data,
        _descrizione = descrizione,
        _luogo = luogo,
        _durata = durata,
        _colore = colore {
-    if (salva) {
-      _lista.add(this);
-      _attivitaPerId[id] = this;
+    if (id != null && id > _ultimoId) {
+      _ultimoId = id;
     }
   }
 
@@ -161,6 +92,41 @@ class Attivita {
       durata: durata,
       colore: colore,
     );
+  }
+
+  Future<void> salva() async {
+    final dati = {
+      'nome': _titolo,
+      'descrizione': _descrizione,
+      'luogo': _luogo,
+      'dataInizio': _data.toIso8601String(),
+      'durata': _durata,
+      'colore': _colore,
+    };
+
+    if (_lista.contains(this)) {
+      final risultato = await DBManager.aggiornaAttivita(_id, dati);
+
+      print('ID aggiornato: $_id');
+      print('Righe modificate: $risultato');
+    } else {
+      _id = await DBManager.aggiungiAttivita(dati);
+
+      _lista.add(this);
+      _attivitaPerId[id] = this;
+    }
+
+    await Notifiche.programmaNotifiche(this);
+    sort();
+  }
+
+  Future<void> elimina() async {
+    await DBManager.rimuoviAttivita({'id': _id});
+
+    _lista.removeWhere((elemento) => elemento.id == _id);
+    _attivitaPerId.remove(_id);
+
+    await Notifiche.eliminaNotifiche(this.id);
   }
 
   // Getter e setter
