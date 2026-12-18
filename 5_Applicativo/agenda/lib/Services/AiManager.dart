@@ -1,5 +1,5 @@
+//package di flutter e dart
 import 'dart:convert';
-
 import 'package:http/http.dart' as http;
 
 class AiManager {
@@ -72,7 +72,6 @@ Esempio:
       );
 
       if (risposta.statusCode != 200) {
-        print('ERRORE API: ${risposta.statusCode} ${risposta.body}');
         return null;
       }
 
@@ -81,7 +80,6 @@ Esempio:
 
       return contenuto;
     } catch (e) {
-      print('ERRORE AI: $e');
       return null;
     }
   }
@@ -100,7 +98,6 @@ Esempio:
     try {
       return jsonDecode(pulito) as Map<String, dynamic>;
     } catch (e) {
-      print('JSON NON VALIDO: $e');
       return null;
     }
   }

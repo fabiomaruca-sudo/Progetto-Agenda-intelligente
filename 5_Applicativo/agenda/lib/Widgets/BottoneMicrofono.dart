@@ -1,5 +1,10 @@
+//package di flutter e dart
 import 'package:flutter/material.dart';
+
+//models
 import 'package:agenda/Models/Voce.dart';
+
+//widgets
 import 'package:agenda/Widgets/PuntiAnimati.dart';
 
 class Microfono extends StatelessWidget {
@@ -14,7 +19,11 @@ class Microfono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final colori = tema.colorScheme;
     final bool ascolto = speech.isListening;
+
+    const viola = Color(0xFF66518D);
 
     return GestureDetector(
       onTap: onTap,
@@ -23,9 +32,9 @@ class Microfono extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: ascolto ? purple : Colors.white,
+          color: ascolto ? viola : colori.surface,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: ascolto ? purple : const Color(0xFFEAEAEA)),
+          border: Border.all(color: ascolto ? viola : colori.outlineVariant),
         ),
         child: Row(
           children: [
@@ -36,18 +45,16 @@ class Microfono extends StatelessWidget {
               decoration: BoxDecoration(
                 color: ascolto
                     ? Colors.white.withValues(alpha: 0.2)
-                    : const Color(0xFFF0EAF8),
+                    : viola.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(
                 ascolto ? Icons.mic : Icons.mic_none,
-                color: ascolto ? Colors.white : purple,
+                color: ascolto ? Colors.white : viola,
                 size: 25,
               ),
             ),
-
             const SizedBox(width: 12),
-
             Expanded(
               child: ascolto
                   ? Row(
@@ -64,7 +71,7 @@ class Microfono extends StatelessWidget {
                         PuntiAnimati(animazione: animazione),
                       ],
                     )
-                  : const Column(
+                  : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -72,13 +79,16 @@ class Microfono extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: textDark,
+                            color: colori.onSurface,
                           ),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           'Descrivi le modifiche a voce',
-                          style: TextStyle(fontSize: 11, color: textGrey),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: tema.textTheme.bodySmall?.color,
+                          ),
                         ),
                       ],
                     ),

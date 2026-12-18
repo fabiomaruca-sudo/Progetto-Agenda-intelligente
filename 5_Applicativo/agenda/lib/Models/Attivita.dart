@@ -15,7 +15,6 @@ class Attivita {
 
   static Map<int, Attivita> get attivitaPerId => _attivitaPerId;
 
-  // Dati di esempio, da chiamare una volta (es. in main)
   static Future<void> caricaDati() async {
     _lista.clear();
     _attivitaPerId.clear();
@@ -75,24 +74,7 @@ class Attivita {
   }
 
   // Costruttore alternativo: la data arriva come stringa
-  factory Attivita.daStringa({
-    required String titolo,
-    required String data,
-    String descrizione = '',
-    String luogo = '',
-    int durata = 0,
-    String colore = '#000000',
-  }) {
-    final parsed = DateTime.parse(data);
-    return Attivita(
-      titolo: titolo,
-      data: parsed,
-      descrizione: descrizione,
-      luogo: luogo,
-      durata: durata,
-      colore: colore,
-    );
-  }
+
 
   Future<void> salva() async {
     final dati = {
@@ -106,9 +88,6 @@ class Attivita {
 
     if (_lista.contains(this)) {
       final risultato = await DBManager.aggiornaAttivita(_id, dati);
-
-      print('ID aggiornato: $_id');
-      print('Righe modificate: $risultato');
     } else {
       _id = await DBManager.aggiungiAttivita(dati);
 

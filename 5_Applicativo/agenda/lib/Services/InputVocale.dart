@@ -1,5 +1,7 @@
+//package di flutter e dart
 import 'dart:async';
 
+//models
 import 'package:agenda/Models/Voce.dart' as voce;
 
 class InputVocale {
@@ -33,7 +35,6 @@ class InputVocale {
           _testo = testo;
         },
         onErrore: (errore) {
-          print('ERRORE MICROFONO: $errore');
           _termina();
         },
       );
@@ -42,7 +43,6 @@ class InputVocale {
         _termina();
       }
     } catch (e) {
-      print('ERRORE INPUT VOCALE: $e');
       _termina();
     }
 

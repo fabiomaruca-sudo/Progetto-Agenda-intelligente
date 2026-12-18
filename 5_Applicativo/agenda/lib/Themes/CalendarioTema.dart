@@ -1,3 +1,4 @@
+//package di flutter e dart
 import 'package:flutter/material.dart';
 
 /// Stile esclusivo di CalendarioPage.
@@ -12,7 +13,7 @@ class CalendarioTema {
 
   // ---------- DIMENSIONI ----------
   static const double percentualeCella = 0.09; // 9% dell'altezza dello schermo
-  static const double altezzaCellaMin = 60;
+  static const double altezzaCellaMin = 40;
   static const double altezzaCellaMax = 110;
 
   static double altezzaCella(BuildContext context) {
@@ -22,7 +23,7 @@ class CalendarioTema {
         .toDouble();
   }
 
-  static const double altezzaSelettore = 32;
+  static const double altezzaSelettore = 60;
   static const double spaziaturaCelle = 4;
 
   // ---------- INDICATORI ATTIVITÀ ----------

@@ -48,8 +48,8 @@ class AttivitaController {
       return 'Valore numerico richiesto';
     }
 
-    if (int.parse(durata) <= 0) {
-      return 'La durata deve essere maggiore di zero';
+    if (int.parse(durata) < 0) {
+      return 'La durata deve essere maggiore o uguale a zero';
     }
 
     return null;

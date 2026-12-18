@@ -1,13 +1,17 @@
+//package di flutter e dart
 import 'package:flutter/material.dart';
-//Pagine
+
+//screens
 import 'package:agenda/Screens/ModificaAttivitaPage.dart';
 import 'package:agenda/Screens/AggiungiAttivitaPage.dart';
 import 'package:agenda/Screens/CalendarioPage.dart';
-//Widgets riutilizzabili
-import 'package:agenda/Widgets/NavBar.dart';
+
 //Modelli
 import 'package:agenda/Models/DataGiorno.dart';
 import 'package:agenda/Models/Attivita.dart';
+
+//widgets
+import 'package:agenda/Widgets/NavBar.dart';
 
 void main() {
   Attivita.caricaDati();
@@ -261,17 +265,6 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: colori.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              'vedi settimana',
-              style: TextStyle(fontSize: 13, color: colori.onSurface),
-            ),
-          ),
 
           const Spacer(),
 
@@ -283,7 +276,7 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
                   builder: (context) => AggiungiAttivitaPage(
                     attivita: Attivita(
                       titolo: '',
-                      data: widget.date.data,
+                      data: dataSelezionata,
                       descrizione: '',
                       luogo: '',
                       durata: 0,
@@ -295,7 +288,7 @@ class _AttivitaGiornoPageState extends State<AttivitaGiornoPage> {
 
               if (risultato == true && mounted) {
                 setState(() {
-                  attivitaGiorno = Attivita.attivitaInGiorno(widget.date.data);
+                  attivitaGiorno = Attivita.attivitaInGiorno(dataSelezionata);
                 });
               }
             },

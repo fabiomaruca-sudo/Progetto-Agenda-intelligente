@@ -1,6 +1,11 @@
+//package di flutter e dart
 import 'package:flutter/material.dart';
+
+//screens
 import 'package:agenda/Screens/AttivitaGiornoPage.dart';
 import 'package:agenda/Screens/ImpostazioniPage.dart';
+
+//models
 import 'package:agenda/Models/DataGiorno.dart';
 
 enum VoceNav { home, attivita, impostazioni }

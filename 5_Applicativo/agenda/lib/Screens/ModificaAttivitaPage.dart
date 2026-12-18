@@ -1,18 +1,23 @@
+//package di flutter e dart
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-
 import 'package:intl/intl.dart';
 
+//modelli
 import 'package:agenda/Models/Attivita.dart';
 import 'package:agenda/Models/AttivitaController.dart';
+
+//servizi
+import 'package:flutter/services.dart';
+import 'package:agenda/Services/AiManager.dart';
+import 'package:agenda/Services/InputVocale.dart';
+
+//widgets
 import 'package:agenda/Widgets/Errore.dart';
 import 'package:agenda/Widgets/BottoneSalva.dart';
 import 'package:agenda/Widgets/NavBar.dart';
 import 'package:agenda/Widgets/BottoneMicrofono.dart';
 import 'package:agenda/Widgets/SelettoreColore.dart';
-import 'package:flutter/services.dart';
-import 'package:agenda/Services/AiManager.dart';
-import 'package:agenda/Services/InputVocale.dart';
 
 class ModificaAttivitaPage extends StatefulWidget {
   final Attivita attivita;
@@ -35,10 +40,6 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
   late final TextEditingController durataController;
 
   late final AiManager aiService;
-
-  static const Color bg = Color(0xFFF7F7F7);
-  static const Color textDark = Color(0xFF1C1C28);
-  static const Color textGrey = Color(0xFF9E9E9E);
 
   Future<void> eliminaAttivita() async {
     // Elimina l'attività dal database e dalla lista
@@ -108,8 +109,6 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
   }
 
   Future<void> inviaAdApertus() async {
-    print('INVIO ALLA AI: $testoRiconosciuto');
-
     final risultato = await aiService.invia(testoRiconosciuto);
 
     if (!mounted) return;
@@ -225,8 +224,11 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final colori = tema.colorScheme;
+
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: tema.scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -237,18 +239,21 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // HEADER
-                    const Text(
+                    Text(
                       'Modifica attività',
                       style: TextStyle(
                         fontSize: 23,
                         fontWeight: FontWeight.w800,
-                        color: textDark,
+                        color: colori.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Modifica le informazioni del tuo evento',
-                      style: TextStyle(fontSize: 12, color: textGrey),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: tema.textTheme.bodySmall?.color,
+                      ),
                     ),
 
                     const SizedBox(height: 20),
@@ -258,9 +263,9 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colori.surface,
+                        border: Border.all(color: colori.outlineVariant),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFEAEAEA)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,6 +275,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
                             '${titoloController.text.length}/50',
                           ),
                           _field(
+                            context,
                             titoloController,
                             placeholder: "Titolo",
                             maxLength: 50,
@@ -283,6 +289,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
                             '${descrizioneController.text.length}/150',
                           ),
                           _field(
+                            context,
                             descrizioneController,
                             placeholder: "Descrizione",
                             height: 85,
@@ -294,6 +301,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
                           _label('Luogo', '${luogoController.text.length}/100'),
                           _field(
+                            context,
                             luogoController,
                             placeholder: "Luogo",
                             maxLength: 100,
@@ -303,6 +311,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
                           _label('Data e ora di inizio'),
                           _field(
+                            context,
                             dataController,
                             placeholder:
                                 "Inizio dell'attività (almeno il giorno)",
@@ -313,6 +322,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
                           _label('Durata'),
                           _field(
+                            context,
                             durataController,
                             placeholder: "Durata (opzionale)",
                           ),
@@ -346,8 +356,8 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
                                 child: ElevatedButton(
                                   onPressed: eliminaAttivita,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.red,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: colori.error,
+                                    foregroundColor: colori.onError,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(6),
                                     ),
@@ -383,6 +393,9 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
   // LABEL
   Widget _label(String testo, [String? limite]) {
+    final colori = Theme.of(context).colorScheme;
+    final testoSecondario = Theme.of(context).textTheme.bodySmall?.color;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -390,15 +403,18 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
           Expanded(
             child: Text(
               testo,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: textDark,
+                color: colori.onSurface,
               ),
             ),
           ),
           if (limite != null)
-            Text(limite, style: const TextStyle(fontSize: 10, color: textGrey)),
+            Text(
+              limite,
+              style: TextStyle(fontSize: 10, color: testoSecondario),
+            ),
         ],
       ),
     );
@@ -406,6 +422,7 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
   // CAMPO GRAFICO
   Widget _field(
+    BuildContext context,
     TextEditingController controller, {
     String? placeholder,
     double height = 43,
@@ -430,22 +447,28 @@ class _ModificaAttivitaPageState extends State<ModificaAttivitaPage>
 
         decoration: InputDecoration(
           hintText: placeholder,
-          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFFAAAAAA)),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 11,
+          hintStyle: TextStyle(
+            fontSize: 12,
+            color: Theme.of(context).textTheme.bodySmall?.color,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
+            borderSide: BorderSide(
+              color: Theme.of(context).colorScheme.outline,
+            ),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
+            borderSide: BorderSide(
+              color: Theme.of(context).colorScheme.outline,
+            ),
           ),
         ),
 
-        style: const TextStyle(fontSize: 12, color: textDark),
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
       ),
     );
   }

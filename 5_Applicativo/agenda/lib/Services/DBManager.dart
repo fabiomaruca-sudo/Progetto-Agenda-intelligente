@@ -1,3 +1,4 @@
+//package di flutter e dart
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
@@ -66,6 +67,8 @@ class DBManager {
   static Future<List<Map<String, dynamic>>> leggiAttivita() async {
     final db = await apriDatabase();
 
+    await verificaSQLite();
+
     return await db.query('attivita');
   }
 
@@ -100,7 +103,11 @@ class DBManager {
     final db = await apriDatabase();
 
     final dati = await db.query('impostazioni');
+  }
 
-    print(dati);
+  static Future<void> verificaSQLite() async {
+    final db = await apriDatabase();
+
+    final risultato = await db.rawQuery('SELECT sqlite_version()');
   }
 }

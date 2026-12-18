@@ -1,16 +1,22 @@
+//package di flutter e dart
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 
+//models
 import 'package:agenda/Models/Attivita.dart';
 import 'package:agenda/Models/AttivitaController.dart';
+
+//servizi
+import 'package:agenda/Services/AiManager.dart';
+import 'package:agenda/Services/InputVocale.dart';
+
+//widgets
 import 'package:agenda/Widgets/Errore.dart';
 import 'package:agenda/Widgets/BottoneSalva.dart';
 import 'package:agenda/Widgets/NavBar.dart';
 import 'package:agenda/Widgets/BottoneMicrofono.dart';
-import 'package:agenda/Services/AiManager.dart';
-import 'package:agenda/Services/InputVocale.dart';
 
 class AggiungiAttivitaPage extends StatefulWidget {
   final Attivita attivita;
@@ -43,10 +49,6 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
 
   String testoRiconosciuto = '';
 
-  static const Color bg = Color(0xFFF7F7F7);
-  static const Color textDark = Color(0xFF1C1C28);
-  static const Color textGrey = Color(0xFF9E9E9E);
-
   final Map<String, List<String>> errori = {
     'titolo': [],
     'descrizione': [],
@@ -56,6 +58,7 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
   };
 
   Future<void> eliminaAttivita() async {
+
     await attivita.elimina();
 
     if (!mounted) return;
@@ -136,8 +139,6 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
   // INVIO ALL'AI
   Future<void> inviaAdApertus() async {
     if (testoRiconosciuto.trim().isEmpty) return;
-
-    print('INVIO ALLA AI: $testoRiconosciuto');
 
     final risultato = await aiService.invia(testoRiconosciuto);
 
@@ -236,10 +237,15 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
   }
 
   // BUILD
+
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final colori = tema.colorScheme;
+
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: tema.scaffoldBackgroundColor,
+
       body: SafeArea(
         child: Column(
           children: [
@@ -249,20 +255,20 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    // TITOLO
+                    Text(
                       'Aggiungi attività',
-                      style: TextStyle(
+                      style: tema.textTheme.titleLarge?.copyWith(
                         fontSize: 23,
                         fontWeight: FontWeight.w800,
-                        color: textDark,
                       ),
                     ),
 
                     const SizedBox(height: 4),
 
-                    const Text(
+                    Text(
                       'Inserisci le informazioni del tuo evento',
-                      style: TextStyle(fontSize: 12, color: textGrey),
+                      style: tema.textTheme.bodySmall?.copyWith(fontSize: 12),
                     ),
 
                     const SizedBox(height: 20),
@@ -272,10 +278,11 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colori.surface,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFEAEAEA)),
+                        border: Border.all(color: colori.outlineVariant),
                       ),
+
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -368,18 +375,7 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
                               Expanded(
                                 child: BottoneSalva(onPressed: salvaModifiche),
                               ),
-
                               const SizedBox(width: 10),
-
-                              if (Attivita.lista.any(
-                                (elemento) => elemento.id == attivita.id,
-                              ))
-                                IconButton(
-                                  onPressed: eliminaAttivita,
-                                  icon: const Icon(Icons.delete_outline),
-                                  color: Colors.red,
-                                  tooltip: 'Elimina attività',
-                                ),
                             ],
                           ),
                         ],
@@ -404,6 +400,9 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
 
   // LABEL
   Widget _label(String testo, [String? limite]) {
+    final tema = Theme.of(context);
+    final colori = tema.colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -411,16 +410,19 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
           Expanded(
             child: Text(
               testo,
-              style: const TextStyle(
+              style: tema.textTheme.bodyMedium?.copyWith(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: textDark,
+                color: colori.onSurface,
               ),
             ),
           ),
 
           if (limite != null)
-            Text(limite, style: const TextStyle(fontSize: 10, color: textGrey)),
+            Text(
+              limite,
+              style: tema.textTheme.bodySmall?.copyWith(fontSize: 10),
+            ),
         ],
       ),
     );
@@ -433,10 +435,15 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
     double height = 43,
     int? maxLength,
   }) {
+    final tema = Theme.of(context);
+    final colori = tema.colorScheme;
+
     return SizedBox(
       height: height,
       child: TextField(
         controller: controller,
+
+        cursorColor: colori.primary,
 
         inputFormatters: [
           if (maxLength != null) LengthLimitingTextInputFormatter(maxLength),
@@ -449,24 +456,9 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
         maxLines: height > 43 ? null : 1,
         expands: height > 43,
 
-        decoration: InputDecoration(
-          hintText: placeholder,
-          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFFAAAAAA)),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 11,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: Color(0xFFE2E2E2)),
-          ),
-        ),
+        decoration: InputDecoration(hintText: placeholder),
 
-        style: const TextStyle(fontSize: 12, color: textDark),
+        style: TextStyle(fontSize: 12, color: colori.onSurface),
       ),
     );
   }
@@ -474,6 +466,7 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
   // COLORE
   Widget _color(String hex) {
     final bool selezionato = coloreSelezionato == hex;
+    final colori = Theme.of(context).colorScheme;
 
     return GestureDetector(
       onTap: () {
@@ -481,6 +474,7 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
           coloreSelezionato = hex;
         });
       },
+
       child: Padding(
         padding: const EdgeInsets.only(right: 12),
         child: Container(
@@ -489,7 +483,9 @@ class _AggiungiAttivitaPageState extends State<AggiungiAttivitaPage>
           decoration: BoxDecoration(
             color: Color(int.parse(hex.replaceFirst('#', '0xFF'))),
             shape: BoxShape.circle,
-            border: selezionato ? Border.all(color: textDark, width: 2) : null,
+            border: selezionato
+                ? Border.all(color: colori.onSurface, width: 2)
+                : null,
           ),
         ),
       ),

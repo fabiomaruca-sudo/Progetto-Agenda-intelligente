@@ -1,8 +1,10 @@
+//package di flutter e dart
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:flutter/material.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+
+//models
 import 'package:agenda/Models/Attivita.dart';
 
 class Notifiche {
@@ -61,13 +63,13 @@ class Notifiche {
 
   // Programma i promemoria di un'attività
   static Future<void> programmaNotifiche(Attivita attivita) async {
-    // Prima elimina eventuali vecchi promemoria
+    // Elimina eventuali vecchi promemoria
     await eliminaNotifiche(attivita.id);
 
     final data = tz.TZDateTime.from(attivita.data, tz.local);
     final ora = tz.TZDateTime.now(tz.local);
 
-    // Un'ora prima
+    // Promemoria un'ora prima
     final unOraPrima = data.subtract(const Duration(hours: 1));
 
     if (unOraPrima.isAfter(ora)) {
@@ -81,16 +83,13 @@ class Notifiche {
       );
     }
 
-    // 15 minuti prima
-    final quindiciMinutiPrima = data.subtract(const Duration(minutes: 15));
-
-    // Promemoria 15 minuti prima (o subito se mancano meno di 15 minuti)
+    // Promemoria 15 minuti prima (o dopo 5 secondi se ne mancano meno)
     if (data.isAfter(ora)) {
-      final orarioNotifica = data.difference(ora) > const Duration(minutes: 15)
+      final differenza = data.difference(ora);
+
+      final orarioNotifica = differenza > const Duration(minutes: 15)
           ? data.subtract(const Duration(minutes: 15))
           : ora.add(const Duration(seconds: 5));
-
-      print('Programmo notifica per: $orarioNotifica');
 
       await notifiche.zonedSchedule(
         id: attivita.id * 10 + 2,
@@ -98,17 +97,9 @@ class Notifiche {
         body: attivita.titolo,
         scheduledDate: orarioNotifica,
         notificationDetails: dettagli,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       );
-
-      print('Notifica programmata!');
     }
-
-    print('Attività: ${attivita.titolo}');
-    print('Inizio: $data');
-    print('Notifica: $quindiciMinutiPrima');
-    print('Ora attuale: $ora');
-    print('Notifica futura: ${quindiciMinutiPrima.isAfter(ora)}');
   }
 
   // Elimina i promemoria di un'attività
@@ -133,22 +124,16 @@ class Notifiche {
       body: 'Controlla le attività previste per oggi!',
       scheduledDate: mezzanotte,
       notificationDetails: dettagli,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
     );
-
-    final notificheProgrammate = await notifiche.pendingNotificationRequests();
-
-    for (final notifica in notificheProgrammate) {
-      print('ID: ${notifica.id} - ${notifica.title}');
-    }
   }
 
-  static Future<void> notificaTest() async {
+  static Future<void> notificaTest(int id) async {
     await notifiche.show(
-      id: 999,
+      id: id,
       title: 'Agenda Intelligente',
-      body: 'Le notifiche funzionano correttamente!',
+      body: 'Notifica numero $id',
       notificationDetails: dettagli,
     );
   }
